@@ -7,8 +7,8 @@ from pipeline.models.feed import new_feed_event
 
 class MongoDBService:
     def __init__(self):
-        client = MongoClient(os.environ["MONGODB_URI"])
-        db = client[os.environ["MONGODB_DB"]]
+        self.client = MongoClient(os.environ["MONGODB_URI"])
+        db = self.client[os.environ["MONGODB_DB"]]
         self.pipeline_state = db["pipeline_state"]
         self.memory = db["memory"]
         self.feed = db["feed"]
