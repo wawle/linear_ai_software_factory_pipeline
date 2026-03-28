@@ -63,8 +63,17 @@ def run_step(step_name: str, input_data: dict, retry: bool = True) -> dict:
                 text=True,
                 timeout=TIMEOUT_SECONDS,
             )
+            if retry_result.returncode != 0:
+                raise RuntimeError(
+                    f"Claude CLI error on retry for step '{step_name}': {retry_result.stderr[:500]}"
+                )
             retry_cleaned = _clean_json(retry_result.stdout.strip())
-            return json.loads(retry_cleaned)
+            try:
+                return json.loads(retry_cleaned)
+            except json.JSONDecodeError:
+                raise ValueError(
+                    f"Step '{step_name}' returned invalid JSON after retry"
+                )
         raise ValueError(
             f"Step '{step_name}' returned invalid JSON after retry: {e}"
         )
