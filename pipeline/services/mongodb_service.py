@@ -18,7 +18,7 @@ class MongoDBService:
     def get_work_items_by_priority(self) -> list[dict]:
         result = []
         for status in ["failed", "in_progress", "todo"]:
-            result.extend(list(self.pipeline_state.find({"status": status})))
+            result.extend(list(self.pipeline_state.find({"status": status}, {"_id": 0})))
         return result
 
     def upsert_pipeline_state(self, state: dict) -> None:
@@ -29,7 +29,7 @@ class MongoDBService:
         )
 
     def get_state(self, work_item_id: str) -> dict | None:
-        return self.pipeline_state.find_one({"work_item_id": work_item_id})
+        return self.pipeline_state.find_one({"work_item_id": work_item_id}, {"_id": 0})
 
     def ensure_state_exists(self, work_item_id: str) -> dict:
         state = self.get_state(work_item_id)

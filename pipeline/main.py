@@ -17,6 +17,7 @@ from pipeline.services.mongodb_service import MongoDBService
 from pipeline.services.azure_devops_service import AzureDevOpsService
 from pipeline.services.github_service import GitHubService
 from pipeline.services.claude_executor import run_step
+from pipeline.models.pipeline_state import update_step_output
 
 
 STEPS = ["ceo", "po", "planning", "development", "qa"]
@@ -63,7 +64,9 @@ def build_step_input(step: str, work_item: dict, state: dict, memory: list) -> d
 
 def execute_github_actions(github: GitHubService, actions: list[dict]) -> dict:
     results = {}
-    for action in actions:
+    order = {"create_branch": 0, "create_pr": 1}
+    sorted_actions = sorted(actions, key=lambda a: order.get(a.get("action", ""), 99))
+    for action in sorted_actions:
         act = action.get("action")
         repo = action.get("repo_name", "")
         if act == "create_branch":
@@ -130,8 +133,7 @@ def run_pipeline():
                 step_input = build_step_input(step, work_item, state, memory)
                 output = run_step(step, step_input)
 
-                state["step_outputs"][step] = output
-                state["current_step"] = step
+                state = update_step_output(state, step, output)
                 db.upsert_pipeline_state(state)
 
                 db.write_feed_event(run_id, work_item_id, step, "step_completed", f"{step} step completed", "info")
